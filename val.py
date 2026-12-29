@@ -1,3 +1,5 @@
+import argparse
+import json
 import warnings
 warnings.filterwarnings('ignore')
 import os
@@ -12,17 +14,25 @@ def get_weight_size(path):
     return f'{stats.st_size / 1024 / 1024:.1f}'
 
 if __name__ == '__main__':
-    model_path = 'runs/train/yolov5s/weights/best.pt'
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--weights', default='runs/train/YOLOv5/weights/best.pt')
+    parser.add_argument('--data', default='configs/data_num1to6_test.yaml')
+    parser.add_argument('--name', default='final')
+    parser.add_argument('--imgsz', type=int, default=640)
+    parser.add_argument('--batch', type=int, default=16)
+    args = parser.parse_args()
+    model_path = args.weights
     model = YOLO(model_path) # 选择训练好的权重路径
-    result = model.val(data='../num1to6dataset/data.yaml',
+    result = model.val(data=args.data,
                         split='test', # split可以选择train、test、test 根据自己的数据集情况来选择.
-                        imgsz=640,
-                        batch=4,
+                        imgsz=args.imgsz,
+                        batch=args.batch,
                         # iou=0.7,
                         # rect=False,
                         # save_json=True, # if you need to cal coco metrice
                         project='runs/test',
-                        name='yolov5s',
+                        name=args.name,
+                        exist_ok=True,
                         )
     
     if model.task == 'detect': # 仅目标检测任务适用
@@ -78,6 +88,32 @@ if __name__ == '__main__':
             f.write(str(model_info_table))
             f.write('\n')
             f.write(str(model_metrice_table))
+
+        per_class = []
+        for idx in range(length):
+            per_class.append({
+                'name': str(model_names[idx]),
+                'precision': float(result.box.p[idx]),
+                'recall': float(result.box.r[idx]),
+                'f1': float(result.box.f1[idx]),
+                'mAP50': float(result.box.ap50[idx]),
+                'mAP75': float(result.box.all_ap[idx, 5]),
+                'mAP50-95': float(result.box.ap[idx]),
+            })
+        metrics = {
+            'weights': os.path.abspath(model_path),
+            'data': os.path.abspath(args.data),
+            'imgsz': args.imgsz,
+            'split': 'test',
+            'results_dict': {k: float(v) for k, v in result.results_dict.items()},
+            'speed_ms_per_image': {k: float(v) for k, v in result.speed.items()},
+            'per_class': per_class,
+            'confusion_matrix_shape': list(np.asarray(result.confusion_matrix.matrix).shape),
+            'confusion_matrix': np.asarray(result.confusion_matrix.matrix).tolist(),
+            'weight_bytes': os.stat(model_path).st_size,
+        }
+        with open(result.save_dir / 'metrics.json', 'w', encoding='utf-8') as f:
+            json.dump(metrics, f, ensure_ascii=False, indent=2)
         
         print('-'*20, f'结果已保存至{result.save_dir}/paper_data.txt...', '-'*20)
         print('-'*20, f'结果已保存至{result.save_dir}/paper_data.txt...', '-'*20)

@@ -1,0 +1,11 @@
+# Validated on Python 3.10.4 / Windows 11 / NVIDIA RTX 4060 Laptop (CUDA 12.1 build)
+# Install the CUDA-enabled torch/torchvision from the PyTorch cu121 index first;
+# see requirements.md for the exact commands.
+numpy==1.26.4
+torch==2.2.2
+torchvision==0.17.2
+opencv-python==4.11.0.86
+ultralytics==8.3.202
+matplotlib==3.10.9
+PyYAML==6.0.5
+pillow==12.3.0
