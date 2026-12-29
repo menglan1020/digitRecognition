@@ -48,15 +48,11 @@
 2. 程序逐个检查 13 个文件：每份 6 行、5 列，class 恰为 0..5，中心/宽高范围在 (0,1)，无重复框；实测标注 `width` 0.0315–0.0389、`height` 0.0483–0.0556，中心 `x` 0.1961–0.7940、`y` 0.5325–0.7636。
 3. 标注结果已提交到 [个人数据仓库的 `2022111020` 分支](https://github.com/menglan1020/num1to6dataset/tree/2022111020)，提交 `09cfa70`，共新增 13 个标签文件、78 行；个人 Fork 的自查 PR [#1](https://github.com/menglan1020/num1to6dataset/pull/1) 已合并（`b0f0d1a`），并向课程上游发起 [PR #68](https://github.com/dusgroup/num1to6dataset/pull/68) 供审核。
 
-典型图像、LabelImg 标注截图与对应标签文件内容如下。第一张标注图的 6 个框全部对应数字 1→6，框的颜色/编号与 `classes.txt` 一致：
-
-![LabelImg 标注6个数字框](report-pics/annotation_labelimg.png)
-
-![标注结果示例](report-pics/annotation_result.png)
+按要求，报告不保留实拍照片或带标注框的照片；标注结果以对应 YOLO 标签文件内容及数据审计图展示如下：
 
 ![对应 YOLO 标签文件内容](report-pics/annotation_label_text.png)
 
-对应的 `labels/test/photo_20250716_154130_007.txt`（同图还有边界框可视化，见上）：
+对应的 `labels/test/photo_20250716_154130_007.txt`：
 
 ```text
 0 0.495709 0.536376 0.031507 0.053338
@@ -213,29 +209,17 @@ GitHub 页面上的提交记录截图（`3dd10e0` 环境/切分，`13197e1` 训�
 
 ## 7. 推理与可视化
 
-命令：`python detect.py`（`detect.py` 的源目录已按实际数据位置改为 `../num1to6dataset/images/test`，模型为 `runs/train/YOLOv5/weights/best.pt`，`imgsz=640`）。对591张测试图推理并保存可视化；为控制仓库体积，`runs/detect/detect/` 保留10张代表图（含正确、错分和定位困难案例），完整运行结果共591张。下图为 Ultralytics 自带绘制的实际推理输出示例（置信度和类别标签由模型产生）：
+命令：`python detect.py`（`detect.py` 的源目录已按实际数据位置改为 `../num1to6dataset/images/test`，模型为 `runs/train/YOLOv5/weights/best.pt`，`imgsz=640`）。对591张测试图推理并保存可视化；为控制仓库体积，`runs/detect/detect/` 保留10张代表图（含正确、错分和定位困难案例），完整运行结果共591张。按要求，报告正文不复收录数据集的实拍照片或检测叠加照片；以下用数值与文字说明典型案例（模型最终推理，同类匹配阈值conf≥0.25）：
 
-![detect.py 推理结果示例](report-pics/detect_result_sample.jpg)
+**典型案例（来自改进模型最终推理，阈值conf≥0.25）**：
 
-![实际推理正确示例（6个目标）](report-pics/detect_result_correct.jpg)
+- **正确**：`photo_20250718_003300_048`，6/6 个目标均正确匹配，平均 IoU 0.913，说明目标清晰、无遮挡时类别与框均很可靠。
 
-**典型案例（来自改进模型最终推理；绿框=人工GT，红框=预测，阈值conf≥0.25）**：
+- **识别错误**：`photo_20250716_153355_010`，GT 数字4 被预测为数字5，置信度0.759，IoU 0.553；预测框覆盖了目标，类别却错成相邻数字。
 
-- **正确**：`photo_20250718_003300_048`，6/6 个目标均正确匹配，平均 IoU 0.913，说明目标清晰、无遮挡时类别与框均很可靠。见 [example_correct.png](report-pics/example_correct.png)。
+- **定位不准确**：`photo_20250718_003256_004`，GT 与预测均为数字5，置信度0.851，但 IoU 仅0.102（框过大/偏位或与邻框重叠），因 IoU<0.5 且位于0.1–0.5区间归为定位错误；这类“类别对、位置不对”是本次漏检的主要来源。
 
-  ![正确示例](report-pics/example_correct.png)
-
-- **识别错误**：`photo_20250716_153355_010`，GT 数字4 被预测为数字5，置信度0.759，IoU 0.553；预测框覆盖了目标，类别却错成相邻数字。见 [example_misclassified.png](report-pics/example_misclassified.png)。
-
-  ![错分示例](report-pics/example_misclassified.png)
-
-- **定位不准确**：`photo_20250718_003256_004`，GT 与预测均为数字5，置信度0.851，但 IoU 仅0.102（框过大/偏位或与邻框重叠），因 IoU<0.5 且位于0.1–0.5区间归为定位错误；这类“类别对、位置不对”是本次漏检的主要来源。见 [example_localization.png](report-pics/example_localization.png)。
-
-  ![定位错误示例](report-pics/example_localization.png)
-
-- **漏检**：`photo_20250718_003059_048`，GT 数字3 没有任何 conf≥0.25 的匹配预测（背景复杂/小目标/<置信度阈值），该目标被算作漏检。见 [example_missed.png](report-pics/example_missed.png)。
-
-  ![漏检示例](report-pics/example_missed.png)
+- **漏检**：`photo_20250718_003059_048`，GT 数字3 没有任何 conf≥0.25 的匹配预测（背景复杂/小目标/<置信度阈值），该目标被算作漏检。
 
 由案例可区分：类别正确不代表定位准确；置信度高也可能框 IoU 很低；一张图里其余数字都识别对，不代表没有漏掉个别目标。实际部署需分别设定分类置信度阈值与 IoU/NMS 策略，不能只按 mAP50 判断。
 
@@ -245,7 +229,7 @@ GitHub 页面上的提交记录截图（`3dd10e0` 环境/切分，`13197e1` 训�
 - 基线权重：`runs/train/YOLOv5_baseline/weights/best.pt`（5,260,475 字节，约5.26 MB；SHA-256 `2c6f4240a81c6a243ee74a345f0ed83022f0ae304e19089f76c2340d214aa10b`）。
 - 训练产物：`runs/train/YOLOv5/{results.csv,results.png,args.yaml,confusion_matrix*.png,Box*_curve.png}` 与 `runs/train/YOLOv5_baseline/` 对应文件；各目录均保留可复现的 `best.pt`。最终测试：`runs/test/final/{paper_data.txt,metrics.json,confusion_matrix*.png,Box*_curve.png}`，基线测试：`runs/test/baseline/` 对应文件。推理输出：`runs/detect/detect/` 10张图；完整591张输出在本机验证后清理，仅保留代表图以控制提交体积。
 - 依赖与复现：`requirements.txt`、`requirements.md`、`scripts/make_splits.py`、`scripts/evaluate_details.py`、`configs/data_num1to6.yaml`、`configs/data_num1to6_test.yaml`、`configs/splits/*`、`train.py`（最终改进入口）、`train_baseline.py`、`val.py`、`detect.py`。
-- 报告图片全部在 `report-pics/`（30 张左右），包括标注过程/结果、数据审计、Git/GitHub 操作与 PR、训练曲线、混淆矩阵、指标对比、中心误差、正确/错误/漏检/定位案例。提交记录见个人仓库 `digitRecognition` 的 `2022111020` 分支与 `main` 合并记录：[GitHub 提交记录](https://github.com/menglan1020/digitRecognition/commits/2022111020)。
+- 报告图片全部在 `report-pics/`（共 23 张），均为图表、终端/网页截图或数据审计图，不含数据集实拍或检测叠加照片；包括标签文件内容、数据审计、Git/GitHub 操作与 PR、训练曲线、混淆矩阵、指标对比和中心误差。提交记录见个人仓库 `digitRecognition` 的 `2022111020` 分支与 `main` 合并记录：[GitHub 提交记录](https://github.com/menglan1020/digitRecognition/commits/2022111020)。
 - 数据仓库提交：`09cfa70`（13文件，+78行），个人 Fork PR #1 merged（`b0f0d1a`），对上游 [PR #68](https://github.com/dusgroup/num1to6dataset/pull/68) 仍开放，供课程审核。个人最终仓库链接：[https://github.com/menglan1020/num1to6dataset](https://github.com/menglan1020/num1to6dataset)；[https://github.com/menglan1020/digitRecognition](https://github.com/menglan1020/digitRecognition)。
 
 ## 9. 结论与改进
